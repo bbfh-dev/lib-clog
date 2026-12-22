@@ -2,6 +2,7 @@ package libclog
 
 import (
 	"fmt"
+	"io"
 	"log/syslog"
 	"net/http"
 	"os"
@@ -9,21 +10,21 @@ import (
 	"time"
 )
 
-type LevelEnum uint8
+type LogLevel uint8
 
 const (
-	LogSilent  LevelEnum = iota * 4 // Highest priority
-	LogFatal                        // Critical conditions (e.g. crash)
-	LogError                        // Error conditions (e.g. failed request)
-	LogWarning                      // Nothing has necessarily failed yet, but action may be needed to prevent failure
-	LogDone                         // Something noteworthy finished executing
-	LogNotice                       // A normal but significant event that may be worth recording
-	LogInfo                         // Routine status information with no problem indicated
-	LogDebug                        // Detailed diagnostic information intended for troubleshooting
-	LogTrace                        // Detailed execution flow with diagnostic information. NEVER PRINTS TO SYSLOG (may expose secret information)
+	LogSilent  LogLevel = iota * 4 // Highest priority
+	LogFatal                       // Critical conditions (e.g. crash)
+	LogError                       // Error conditions (e.g. failed request)
+	LogWarning                     // Nothing has necessarily failed yet, but action may be needed to prevent failure
+	LogDone                        // Something noteworthy finished executing
+	LogNotice                      // A normal but significant event that may be worth recording
+	LogInfo                        // Routine status information with no problem indicated
+	LogDebug                       // Detailed diagnostic information intended for troubleshooting
+	LogTrace                       // Detailed execution flow with diagnostic information. NEVER PRINTS TO SYSLOG (may expose secret information)
 )
 
-func (level LevelEnum) String() string {
+func (level LogLevel) String() string {
 	switch level {
 	case LogFatal:
 		return "FATAL"
@@ -46,84 +47,72 @@ func (level LevelEnum) String() string {
 	}
 }
 
-// [AnsiColor] sequence associated with the level.
-func (level LevelEnum) AnsiColor() string {
+func (level LogLevel) FgAnsi() AnsiSequence {
 	switch level {
 	case LogFatal:
-		return AnsiColor(ColorRed)
+		return FgRed
 	case LogError:
-		return AnsiColor(ColorBrightRed)
+		return FgBrightBlack
 	case LogWarning:
-		return AnsiColor(ColorBrightYellow)
+		return FgBrightYellow
 	case LogDone:
-		return AnsiColor(ColorBrightGreen)
+		return FgBrightGreen
 	case LogNotice:
-		return AnsiColor(ColorBrightBlue)
+		return FgBrightBlue
 	case LogInfo:
-		return AnsiColor(ColorBrightCyan)
+		return FgBrightCyan
 	default:
-		return AnsiColor(ColorWhite)
+		return FgWhite
 	}
 }
 
-type OutputModeEnum uint8
+// ————————————————————————————————
 
-const (
-	// Do not insert any ANSI escape sequences
-	OutputPlain OutputModeEnum = iota
-	// Use ANSI escape sequences for colored output
-	OutputColored
-	// Use ANSI escape sequences if the output is a terminal that supports ANSI
-	OutputAuto
-)
-
-// Refer to [NewLogger]
 type Logger struct {
-	syslogWriter   *syslog.Writer
-	level          LevelEnum
-	name           string
-	printer        *Printer
-	printTimestamp bool
+	syslogWriter *syslog.Writer
+	level        LogLevel
+	name         string
+	printer      *Printer
 }
 
 // NewLogger creates a new logger with default settings.
-func NewLogger(name string, out *os.File) *Logger {
-	return &Logger{
-		syslogWriter:   nil,
-		level:          LogError,
-		name:           name,
-		printer:        NewPrinter(out, OutputAuto),
-		printTimestamp: true,
+func NewLogger(name string, writer io.Writer) Logger {
+	return Logger{
+		syslogWriter: nil,
+		level:        LogWarning,
+		name:         name,
+		printer:      NewPrinter(writer),
 	}
 }
 
 // Duplicate messages into [syslog.Writer].
 func (logger *Logger) UseSyslog() error {
-	syslogWriter, err := syslog.New(syslog.LOG_INFO, logger.name)
+	syslogWriter, err := syslog.New(syslog.LOG_WARNING, logger.name)
 	logger.syslogWriter = syslogWriter
 	return err
 }
 
-// SetLevel changes the desired level of printed messages.
-func (logger *Logger) SetLevel(level LevelEnum) *Logger {
+// UseLevel changes the desired level of printed messages.
+func (logger *Logger) UseLevel(level LogLevel) *Logger {
 	logger.level = level
 	return logger
 }
 
-// SetOutputMode changes the output color mode.
-func (logger *Logger) SetOutputMode(mode OutputModeEnum) *Logger {
-	logger.printer.SetOutputMode(mode)
+// UseAnsi changes the output color mode.
+func (logger *Logger) UseAnsi(value bool) *Logger {
+	logger.printer.UseAnsi(value)
+	return logger
+}
+
+// UseAnsi changes the output color mode.
+func (logger *Logger) UseAnsiDetect(file *os.File) *Logger {
+	logger.printer.UseAnsiDetect(file)
 	return logger
 }
 
 // SetOutputFile changes the output file (could be [os.Stdout] or similar).
-func (logger *Logger) SetOutputFile(file *os.File) *Logger {
-	logger.printer.file = file
-	return logger
-}
-
-func (logger *Logger) WithoutTimestamp() *Logger {
-	logger.printTimestamp = false
+func (logger *Logger) WithOutput(writer io.Writer) *Logger {
+	logger.printer.writer = writer
 	return logger
 }
 
@@ -168,7 +157,7 @@ func (logger *Logger) Trace(format string, args ...any) error {
 	return logger.genericLog(LogTrace, format, args)
 }
 
-func (logger *Logger) genericLog(level LevelEnum, format string, args []any) (err error) {
+func (logger *Logger) genericLog(level LogLevel, format string, args []any) (err error) {
 	if logger.shouldPrint(level) {
 		message := fmt.Sprintf(format, args...)
 		if logger.syslogWriter != nil {
@@ -186,14 +175,11 @@ func (logger *Logger) genericLog(level LevelEnum, format string, args []any) (er
 			case LogDebug:
 				err = logger.syslogWriter.Debug(message)
 			}
-			if err != nil {
-				return err
-			}
 		}
-		if level == LogDebug && logger.printer.supportsColoredOutput() {
-			message = AnsiColor(ColorBrightBlack) + message + AnsiReset
+		if level == LogDebug && logger.printer.useAnsi {
+			message = string(FgBrightBlack) + message
 		}
-		err = logger.write(level, message)
+		logger.write(level, message)
 	}
 	return err
 }
@@ -204,33 +190,30 @@ func (logger *Logger) HttpRequest(
 	request *http.Request,
 	requestStart time.Time,
 	responseCode int,
-) error {
-	return logger.printer.
-		Lock().
-		Colored(ColorBrightWhite, logger.name).
-		Colored(ColorBrightBlack, time.Now().Format(" 2006/01/02 15:04:05 ")).
-		Coloredf(httpStatusCodeColor(responseCode), "%6d ", responseCode).
-		Coloredf(ColorBrightBlack, "| %-6s | ", time.Since(requestStart).Round(100*time.Millisecond)).
-		Writef("%s %q\n", request.Method, request.URL).
-		Unlock().
-		ErrorsJoined()
-}
-
-func (logger *Logger) write(level LevelEnum, message string) error {
+) {
 	logger.printer.Lock()
 	if logger.name != "" {
-		logger.printer.Coloredf(ColorBrightWhite, "%s ", logger.name)
+		logger.printer.Styledf(FgBrightWhite, "%s ", logger.name)
 	}
-	if logger.printTimestamp {
-		logger.printer.Colored(ColorBrightBlack, time.Now().Format("2006/01/02 15:04:05 "))
-	}
-	return logger.printer.Styledf(level.AnsiColor(), "% 6s", level.String()).
-		Colored(ColorBrightBlack, " | ").
-		Writeln(message).
-		Unlock().
-		ErrorsJoined()
+	logger.printer.StyledString(FgBrightBlack, time.Now().Format("2006/01/02 15:04:05 ")).
+		Styledf(httpStatusCodeFg(responseCode), "%6d ", responseCode).
+		Styledf(FgBrightBlack, "| %-6s | ", time.Since(requestStart).Round(100*time.Millisecond)).
+		Writef("%s %q\n", request.Method, request.URL).
+		Unlock()
 }
 
-func (logger *Logger) shouldPrint(level LevelEnum) bool {
+func (logger *Logger) write(level LogLevel, message string) {
+	logger.printer.Lock()
+	if logger.name != "" {
+		logger.printer.Styledf(FgBrightWhite, "%s ", logger.name)
+	}
+	logger.printer.StyledString(FgBrightBlack, time.Now().Format("2006/01/02 15:04:05 ")).
+		Styledf(level.FgAnsi(), "% 6s", level.String()).
+		StyledString(FgBrightBlack, " | ").
+		Writeln(message).
+		Unlock()
+}
+
+func (logger *Logger) shouldPrint(level LogLevel) bool {
 	return logger.level >= level
 }

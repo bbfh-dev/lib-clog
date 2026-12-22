@@ -16,8 +16,8 @@ type Printer struct {
 	useAnsi bool
 }
 
-func NewPrinter(writer io.Writer) Printer {
-	return Printer{
+func NewPrinter(writer io.Writer) *Printer {
+	return &Printer{
 		writer:  writer,
 		mode:    OutputPlain,
 		mutex:   sync.Mutex{},

@@ -14,22 +14,21 @@ import (
 
 func TestFormattingAuto(t *testing.T) {
 	logger := libclog.NewLogger("TEST", os.Stdout)
-	logger.SetLevel(libclog.LogDebug)
+	logger.UseLevel(libclog.LogDebug)
 	print(t, logger)
-	logger.SetOutputMode(libclog.OutputColored)
+	logger.UseAnsi(true)
 	print(t, logger)
-	logger.WithoutTimestamp().Info("This is without a timestamp")
 
-	other := libclog.NewLogger("", os.Stdout).
-		SetLevel(libclog.LogInfo).
-		SetOutputMode(libclog.OutputColored)
-	other.WithoutTimestamp().Info("Without name as well")
-	logger.WithoutTimestamp().Info("Mixed with this")
+	other := libclog.NewLogger("", os.Stdout)
+	other.UseLevel(libclog.LogInfo).
+		UseAnsi(false)
+	print(t, other)
 }
 
 func TestConcurrency(t *testing.T) {
 	var wg sync.WaitGroup
-	logger := libclog.NewLogger("TEST", os.Stdout).SetLevel(libclog.LogInfo)
+	logger := libclog.NewLogger("TEST", os.Stdout)
+	logger.UseLevel(libclog.LogInfo)
 	for i := range 100 {
 		wg.Go(func() {
 			logger.Info("Call from routine %d", i)
@@ -38,7 +37,7 @@ func TestConcurrency(t *testing.T) {
 	wg.Wait()
 }
 
-func print(t *testing.T, logger *libclog.Logger) {
+func print(t *testing.T, logger libclog.Logger) {
 	assert.NilError(t, logger.Trace("Something happened with id=%d", 123))
 	assert.NilError(t, logger.Debug("Something happened with id=%d", 123))
 	assert.NilError(t, logger.Info("Something happened with id=%d", 123))
@@ -49,8 +48,8 @@ func print(t *testing.T, logger *libclog.Logger) {
 	assert.NilError(t, logger.Fatal("Something happened with id=%d", 123))
 	uri, err := url.Parse("/index")
 	assert.NilError(t, err)
-	assert.NilError(t, logger.HttpRequest(&http.Request{
+	logger.HttpRequest(&http.Request{
 		Method: "GET",
 		URL:    uri,
-	}, time.Now().Add(-25*time.Second), 204))
+	}, time.Now().Add(-25*time.Second), 204)
 }

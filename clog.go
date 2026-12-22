@@ -52,3 +52,19 @@ const (
 	// Do not insert any ANSI escape sequences
 	OutputPlain
 )
+
+func httpStatusCodeFg(code int) AnsiSequence {
+	if code >= 500 {
+		return FgBrightRed
+	}
+	if code >= 400 {
+		return FgBrightYellow
+	}
+	if code >= 300 {
+		return FgBrightBlue
+	}
+	if code >= 200 {
+		return FgBrightGreen
+	}
+	return FgBrightWhite
+}
