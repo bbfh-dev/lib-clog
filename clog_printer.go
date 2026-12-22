@@ -1,144 +1,108 @@
 package libclog
 
 import (
-	"errors"
 	"fmt"
+	"io"
 	"os"
 	"sync"
 
 	"github.com/mattn/go-isatty"
 )
 
-// Refer to [NewPrinter].
 type Printer struct {
-	file             *os.File
-	mode             OutputModeEnum
-	mutex            sync.Mutex
-	errs             []error
-	useColoredOutput bool // cached
+	writer  io.Writer
+	mode    OutputMode
+	mutex   sync.Mutex
+	useAnsi bool
 }
 
-// NewPrinter creates a new wrapper around [os.File] with specific output mode.
-func NewPrinter(file *os.File, mode OutputModeEnum) *Printer {
-	printer := &Printer{
-		file:  file,
-		mutex: sync.Mutex{},
-		errs:  []error{},
+func NewPrinter(writer io.Writer) Printer {
+	return Printer{
+		writer:  writer,
+		mode:    OutputPlain,
+		mutex:   sync.Mutex{},
+		useAnsi: false,
 	}
-	return printer.SetOutputMode(mode)
 }
 
-// Lock MUST be called in the beginning of the write method chain
-// assuming that the writer might be called from a goroutine.
-//
-// Close the method chain with [Printer.Unlock].
+// ————————————————————————————————
+
+func (printer *Printer) UseAnsi(value bool) *Printer {
+	if value {
+		printer.mode = OutputRich
+	} else {
+		printer.mode = OutputPlain
+	}
+	printer.useAnsi = true
+	return printer
+}
+
+func (printer *Printer) UseAnsiDetect(file *os.File) *Printer {
+	printer.mode = OutputDetect
+	printer.useAnsi = os.Getenv("TERM") != "dumb" &&
+		(isatty.IsTerminal(file.Fd()) || isatty.IsCygwinTerminal(file.Fd()))
+	return printer
+}
+
+// ————————————————————————————————
+
 func (printer *Printer) Lock() *Printer {
 	printer.mutex.Lock()
 	return printer
 }
 
-// Refer to [Printer.Lock].
 func (printer *Printer) Unlock() *Printer {
 	printer.mutex.Unlock()
 	return printer
 }
 
-// Errors returns errors that happened during writing.
-func (printer *Printer) Errors() []error {
-	return printer.errs
+// ————————————————————————————————
+
+func (printer *Printer) Writeln(text string) *Printer {
+	return printer.Write(append([]byte(text), '\n'))
 }
 
-// ErrorsJoined is sugar code for joining [Printer.Errors] into a single error.
-func (printer *Printer) ErrorsJoined() error {
-	return errors.Join(printer.Errors()...)
+func (printer *Printer) WriteString(text string) *Printer {
+	return printer.Write([]byte(text))
 }
 
-func (printer *Printer) SetOutputMode(mode OutputModeEnum) *Printer {
-	printer.mode = mode
-	printer.useColoredOutput = printer.supportsColoredOutput()
-	return printer
-}
-
-func (printer *Printer) Write(text string) *Printer {
-	_, err := printer.file.Write([]byte(text))
-	if err != nil {
-		printer.errs = append(printer.errs, err)
+func (printer *Printer) WriteAnsi(ansi AnsiSequence) *Printer {
+	if printer.useAnsi {
+		printer.writer.Write([]byte(ansi))
 	}
 	return printer
 }
 
 func (printer *Printer) Writef(format string, args ...any) *Printer {
-	_, err := fmt.Fprintf(printer.file, format, args...)
-	if err != nil {
-		printer.errs = append(printer.errs, err)
-	}
+	fmt.Fprintf(printer.writer, format, args...)
 	return printer
 }
 
-func (printer *Printer) Writeln(line string) *Printer {
-	_, err := printer.file.Write([]byte(line + "\n"))
-	if err != nil {
-		printer.errs = append(printer.errs, err)
-	}
+func (printer *Printer) Write(data []byte) *Printer {
+	printer.writer.Write(data)
 	return printer
 }
 
-// Styled applies ANSI escape sequence on the text if the output supports it.
-func (printer *Printer) Styled(ansi string, text string) *Printer {
-	if printer.useColoredOutput {
-		printer.file.WriteString(ansi)
-		printer.file.WriteString(text)
-		printer.file.WriteString(AnsiReset)
-	} else {
-		fmt.Fprint(printer.file, text)
-	}
-	return printer
+// ————————————————————————————————
+
+func (printer *Printer) Styledln(ansi AnsiSequence, text string) *Printer {
+	return printer.Styled(ansi, append([]byte(text), '\n'))
 }
 
-// Styledf applies ANSI escape sequence on the text if the output supports it.
-func (printer *Printer) Styledf(ansi string, format string, args ...any) *Printer {
-	var err error
-	if printer.useColoredOutput {
-		printer.file.WriteString(ansi)
-		_, err = fmt.Fprintf(printer.file, format, args...)
-		printer.file.WriteString(AnsiReset)
-	} else {
-		_, err = fmt.Fprintf(printer.file, format, args...)
-	}
-	if err != nil {
-		printer.errs = append(printer.errs, err)
-	}
-	return printer
+func (printer *Printer) StyledString(ansi AnsiSequence, text string) *Printer {
+	return printer.Styled(ansi, []byte(text))
 }
 
-// Styledln is sugar code for [Printer.Styled].
-func (printer *Printer) Styledln(ansi string, line string) *Printer {
-	return printer.Styled(ansi, line+"\n")
+func (printer *Printer) Styledf(ansi AnsiSequence, format string, args ...any) *Printer {
+	return printer.
+		WriteAnsi(ansi).
+		Writef(format, args...).
+		WriteAnsi(AnsiReset)
 }
 
-// Colored is sugar code for [Printer.Styled].
-func (printer *Printer) Colored(color ColorCodeEnum, text string) *Printer {
-	return printer.Styled(AnsiColor(color), text)
-}
-
-// Coloredf is sugar code for [Printer.Styledf].
-func (printer *Printer) Coloredf(color ColorCodeEnum, format string, args ...any) *Printer {
-	return printer.Styledf(AnsiColor(color), format, args...)
-}
-
-// Coloredln is sugar code for [Printer.Colored].
-func (printer *Printer) Coloredln(color ColorCodeEnum, line string) *Printer {
-	return printer.Colored(color, line+"\n")
-}
-
-func (printer *Printer) supportsColoredOutput() bool {
-	switch printer.mode {
-	case OutputPlain:
-		return false
-	case OutputColored:
-		return true
-	default:
-		return os.Getenv("TERM") != "dumb" &&
-			(isatty.IsTerminal(printer.file.Fd()) || isatty.IsCygwinTerminal(printer.file.Fd()))
-	}
+func (printer *Printer) Styled(ansi AnsiSequence, data []byte) *Printer {
+	return printer.
+		WriteAnsi(ansi).
+		Write(data).
+		WriteAnsi(AnsiReset)
 }
