@@ -117,63 +117,63 @@ func (logger *Logger) WithOutput(writer io.Writer) *Logger {
 }
 
 // Fatal logs a message at the [LogFatal] level.
-func (logger *Logger) Fatal(format string, args ...any) error {
-	return logger.genericLog(LogFatal, format, args)
+func (logger *Logger) Fatal(format string, args ...any) {
+	logger.genericLog(LogFatal, format, args)
 }
 
 // Error logs a message at the [LogError] level.
-func (logger *Logger) Error(format string, args ...any) error {
-	return logger.genericLog(LogError, format, args)
+func (logger *Logger) Error(format string, args ...any) {
+	logger.genericLog(LogError, format, args)
 }
 
 // Warn logs a message at the [LogWarning] level.
-func (logger *Logger) Warn(format string, args ...any) error {
-	return logger.genericLog(LogWarning, format, args)
+func (logger *Logger) Warn(format string, args ...any) {
+	logger.genericLog(LogWarning, format, args)
 }
 
 // Done logs a message at the [LogDone] level.
-func (logger *Logger) Done(format string, args ...any) error {
-	return logger.genericLog(LogDone, format, args)
+func (logger *Logger) Done(format string, args ...any) {
+	logger.genericLog(LogDone, format, args)
 }
 
 // Notice logs a message at the [LogNotice] level.
-func (logger *Logger) Notice(format string, args ...any) error {
-	return logger.genericLog(LogNotice, format, args)
+func (logger *Logger) Notice(format string, args ...any) {
+	logger.genericLog(LogNotice, format, args)
 }
 
 // Info logs a message at the [LogInfo] level.
-func (logger *Logger) Info(format string, args ...any) error {
-	return logger.genericLog(LogInfo, format, args)
+func (logger *Logger) Info(format string, args ...any) {
+	logger.genericLog(LogInfo, format, args)
 }
 
 // Debug logs a message at the [LogDebug] level.
-func (logger *Logger) Debug(format string, args ...any) error {
-	return logger.genericLog(LogDebug, format, args)
+func (logger *Logger) Debug(format string, args ...any) {
+	logger.genericLog(LogDebug, format, args)
 }
 
 // Trace logs a message at the [LogTrace] level.
 // Never prints to syslog.
-func (logger *Logger) Trace(format string, args ...any) error {
-	return logger.genericLog(LogTrace, format, args)
+func (logger *Logger) Trace(format string, args ...any) {
+	logger.genericLog(LogTrace, format, args)
 }
 
-func (logger *Logger) genericLog(level LogLevel, format string, args []any) (err error) {
+func (logger *Logger) genericLog(level LogLevel, format string, args []any) {
 	if logger.shouldPrint(level) {
 		message := fmt.Sprintf(format, args...)
 		if logger.syslogWriter != nil {
 			switch level {
 			case LogFatal:
-				err = logger.syslogWriter.Crit(message)
+				logger.syslogWriter.Crit(message)
 			case LogError:
-				err = logger.syslogWriter.Err(message)
+				logger.syslogWriter.Err(message)
 			case LogWarning:
-				err = logger.syslogWriter.Warning(message)
+				logger.syslogWriter.Warning(message)
 			case LogDone, LogNotice:
-				err = logger.syslogWriter.Notice(message)
+				logger.syslogWriter.Notice(message)
 			case LogInfo:
-				err = logger.syslogWriter.Info(message)
+				logger.syslogWriter.Info(message)
 			case LogDebug:
-				err = logger.syslogWriter.Debug(message)
+				logger.syslogWriter.Debug(message)
 			}
 		}
 		if level == LogDebug && logger.printer.useAnsi {
@@ -181,7 +181,6 @@ func (logger *Logger) genericLog(level LogLevel, format string, args []any) (err
 		}
 		logger.write(level, message)
 	}
-	return err
 }
 
 // Logs an HTTP request regardless of log level.

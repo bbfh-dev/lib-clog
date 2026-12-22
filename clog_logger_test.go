@@ -38,14 +38,14 @@ func TestConcurrency(t *testing.T) {
 }
 
 func print(t *testing.T, logger libclog.Logger) {
-	assert.NilError(t, logger.Trace("Something happened with id=%d", 123))
-	assert.NilError(t, logger.Debug("Something happened with id=%d", 123))
-	assert.NilError(t, logger.Info("Something happened with id=%d", 123))
-	assert.NilError(t, logger.Done("Something finished"))
-	assert.NilError(t, logger.Notice("Something happened with id=%d", 123))
-	assert.NilError(t, logger.Warn("Something happened with id=%d", 123))
-	assert.NilError(t, logger.Error("Something happened with id=%d", 123))
-	assert.NilError(t, logger.Fatal("Something happened with id=%d", 123))
+	logger.Trace("Something happened with id=%d", 123)
+	logger.Debug("Something happened with id=%d", 123)
+	logger.Info("Something happened with id=%d", 123)
+	logger.Done("Something finished")
+	logger.Notice("Something happened with id=%d", 123)
+	logger.Warn("Something happened with id=%d", 123)
+	logger.Error("Something happened with id=%d", 123)
+	logger.Fatal("Something happened with id=%d", 123)
 	uri, err := url.Parse("/index")
 	assert.NilError(t, err)
 	logger.HttpRequest(&http.Request{
