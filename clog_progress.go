@@ -10,6 +10,7 @@ import (
 
 type ProgressBar struct {
 	Label          string
+	Width          uint8
 	writer         io.Writer
 	expectedLength uint64
 	currentLength  uint64
@@ -17,12 +18,13 @@ type ProgressBar struct {
 	mutex          sync.Mutex
 }
 
-func NewProgress(label string, writer io.Writer, expectedLength uint64) *ProgressBar {
+func NewProgress(label string, width uint8, writer io.Writer, expectedLength uint64) *ProgressBar {
 	if label != "" {
 		label += " "
 	}
 	return &ProgressBar{
 		Label:          label,
+		Width:          width,
 		writer:         writer,
 		expectedLength: expectedLength,
 		startTime:      time.Now(),
@@ -64,19 +66,21 @@ func (progress *ProgressBar) render() {
 
 	if progress.expectedLength > 0 {
 		percentage := float64(progress.currentLength) / float64(progress.expectedLength) * 100
-		filledLength := min(int(percentage/2), 50)
+		filledLength := min(int(percentage/2), int(progress.Width))
 
 		fmt.Fprintf(progress.writer, "\r%s[%s%s] %.1f%% | %s/s",
 			progress.Label,
 			strings.Repeat("#", filledLength),
-			strings.Repeat("-", 50-filledLength),
+			strings.Repeat("-", int(progress.Width)-filledLength),
 			percentage,
 			formatBytes(speed),
 		)
 	} else {
-		fmt.Fprintf(progress.writer, "\r%s[? (%16s)] | %s/s",
+		bytes := formatBytes(float64(progress.currentLength))
+		fmt.Fprintf(progress.writer, "\r%s[%s%s] ?%% | %s/s",
 			progress.Label,
-			formatBytes(float64(progress.currentLength)),
+			strings.Repeat(".", int(progress.Width)-len(bytes)),
+			bytes,
 			formatBytes(speed),
 		)
 	}

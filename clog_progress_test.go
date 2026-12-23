@@ -49,6 +49,7 @@ func TestProgressDownload(t *testing.T) {
 	var output bytes.Buffer
 	progress := libclog.NewProgress(
 		server.URL,
+		50,
 		io.MultiWriter(&output, os.Stdout),
 		uint64(len(content)),
 	)
@@ -104,7 +105,7 @@ func TestProgressCopyFile(t *testing.T) {
 	defer destination.Close()
 
 	var output bytes.Buffer
-	progress := libclog.NewProgress("Downloading", &output, uint64(len(content)))
+	progress := libclog.NewProgress("Downloading", 50, &output, uint64(len(content)))
 
 	_, err = io.Copy(io.MultiWriter(destination, progress), source)
 	if err != nil {
@@ -131,7 +132,7 @@ func TestProgressUnknownLength(t *testing.T) {
 	content := strings.Repeat("unknown length ", 1024)
 
 	var output bytes.Buffer
-	progress := libclog.NewProgress("Unknown length", io.MultiWriter(&output, os.Stdout), 0)
+	progress := libclog.NewProgress("Unknown length", 50, io.MultiWriter(&output, os.Stdout), 0)
 
 	_, err := io.Copy(progress, strings.NewReader(content))
 	if err != nil {
@@ -151,7 +152,7 @@ func TestProgressUnknownLength(t *testing.T) {
 
 func TestProgressWrite(t *testing.T) {
 	var output bytes.Buffer
-	progress := libclog.NewProgress("", io.MultiWriter(&output, os.Stdout), 5)
+	progress := libclog.NewProgress("", 50, io.MultiWriter(&output, os.Stdout), 5)
 	defer progress.Finish()
 
 	written, err := progress.Write([]byte("hello"))
