@@ -75,26 +75,26 @@ func (reporter *Reporter) SetLevel(level ReportLevel) *Reporter {
 }
 
 func (reporter Reporter) Error(nesting uint8, format string, args ...any) {
-	reporter.genericLog(nesting, ReportError, format, args)
+	reporter.print(nesting, ReportError, format, args)
 }
 
 func (reporter Reporter) Warn(nesting uint8, format string, args ...any) {
-	reporter.genericLog(nesting, ReportWarning, format, args)
+	reporter.print(nesting, ReportWarning, format, args)
 }
 
 func (reporter Reporter) Done(nesting uint8, format string, args ...any) {
-	reporter.genericLog(nesting, ReportDone, format, args)
+	reporter.print(nesting, ReportDone, format, args)
 }
 
 func (reporter Reporter) Info(nesting uint8, format string, args ...any) {
-	reporter.genericLog(nesting, ReportInfo, format, args)
+	reporter.print(nesting, ReportInfo, format, args)
 }
 
 func (reporter Reporter) Debug(nesting uint8, format string, args ...any) {
-	reporter.genericLog(nesting, ReportDebug, format, args)
+	reporter.print(nesting, ReportDebug, format, args)
 }
 
-func (reporter *Reporter) genericLog(nesting uint8, level ReportLevel, format string, args []any) {
+func (reporter *Reporter) print(nesting uint8, level ReportLevel, format string, args []any) {
 	if reporter.shouldPrint(level) {
 		reporter.printer.Lock()
 
