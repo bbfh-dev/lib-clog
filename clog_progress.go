@@ -3,14 +3,13 @@ package libclog
 import (
 	"fmt"
 	"io"
-	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
 )
 
 type ProgressBar struct {
+	Label          string
 	writer         io.Writer
 	expectedLength uint64
 	currentLength  uint64
@@ -18,12 +17,12 @@ type ProgressBar struct {
 	mutex          sync.Mutex
 }
 
-func NewDownloadProgress(resp *http.Response) *ProgressBar {
-	return NewProgress(os.Stdout, uint64(resp.ContentLength))
-}
-
-func NewProgress(writer io.Writer, expectedLength uint64) *ProgressBar {
+func NewProgress(label string, writer io.Writer, expectedLength uint64) *ProgressBar {
+	if label != "" {
+		label += " "
+	}
 	return &ProgressBar{
+		Label:          label,
 		writer:         writer,
 		expectedLength: expectedLength,
 		startTime:      time.Now(),
@@ -67,14 +66,16 @@ func (progress *ProgressBar) render() {
 		percentage := float64(progress.currentLength) / float64(progress.expectedLength) * 100
 		filledLength := min(int(percentage/2), 50)
 
-		fmt.Fprintf(progress.writer, "\r[%s%s] %.1f%% | %s/s",
+		fmt.Fprintf(progress.writer, "\r%s[%s%s] %.1f%% | %s/s",
+			progress.Label,
 			strings.Repeat("#", filledLength),
 			strings.Repeat("-", 50-filledLength),
 			percentage,
 			formatBytes(speed),
 		)
 	} else {
-		fmt.Fprintf(progress.writer, "\r[?%16s] | %s/s",
+		fmt.Fprintf(progress.writer, "\r%s[? (%16s)] | %s/s",
+			progress.Label,
 			formatBytes(float64(progress.currentLength)),
 			formatBytes(speed),
 		)
