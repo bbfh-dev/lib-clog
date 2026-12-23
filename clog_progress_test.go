@@ -138,8 +138,11 @@ func TestProgressUnknownLength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	progress.Finish()
+
+	if !strings.Contains(output.String(), "KiB") {
+		t.Errorf("expected byte count in output, got: \n%s", output.String())
+	}
 }
 
 func TestProgressWrite(t *testing.T) {
