@@ -1,6 +1,6 @@
 # Clog
 
-a Go library for clogging the input & output: syslog, stdin, stdout, stderr; with optional ansi-based formatting.
+a Go library for clogging the output: syslog, stdout, stderr; with optional ansi-based formatting.
 
 [Go Documentation](https://pkg.go.dev/codeberg.org/bbfh/lib-clog)
 
