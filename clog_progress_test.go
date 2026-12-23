@@ -48,7 +48,7 @@ func TestProgressDownload(t *testing.T) {
 
 	var output bytes.Buffer
 	progress := libclog.NewProgress(
-		server.URL,
+		libclog.Paint(libclog.FgBrightBlue, server.URL),
 		50,
 		io.MultiWriter(&output, os.Stdout),
 		uint64(len(content)),

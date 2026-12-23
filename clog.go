@@ -68,3 +68,7 @@ func httpStatusCodeFg(code int) AnsiSequence {
 	}
 	return FgBrightWhite
 }
+
+func Paint(ansi AnsiSequence, text string) string {
+	return string(ansi) + text + string(AnsiReset)
+}
