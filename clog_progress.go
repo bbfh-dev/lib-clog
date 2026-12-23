@@ -51,7 +51,7 @@ func (progress *ProgressBar) Finish() {
 	defer progress.mutex.Unlock()
 
 	progress.render()
-	fmt.Fprintln(progress.writer)
+	fmt.Fprintln(progress.writer, AnsiReset)
 }
 
 func (progress *ProgressBar) CurrentLength() uint64 {
@@ -68,11 +68,16 @@ func (progress *ProgressBar) render() {
 		percentage := float64(progress.currentLength) / float64(progress.expectedLength) * 100
 		filledLength := min(int(percentage/2), int(progress.Width))
 
-		fmt.Fprintf(progress.writer, "\r%s[%s%s] %.1f%% | %s/s",
+		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] %.1f%%%s (%s/s)",
+			FgBrightWhite,
 			progress.Label,
+			FgBrightBlack,
+			FgBrightGreen,
 			strings.Repeat("#", filledLength),
+			FgBrightBlack,
 			strings.Repeat("-", int(progress.Width)-filledLength),
 			percentage,
+			FgBrightBlack,
 			formatBytes(speed),
 		)
 	} else {
