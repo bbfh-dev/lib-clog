@@ -64,6 +64,15 @@ func (progress *ProgressBar) render() {
 	elapsed := time.Since(progress.startTime).Seconds()
 	speed := float64(progress.currentLength) / elapsed
 
+	var color AnsiSequence
+	if speed >= 1024*1024 {
+		color = FgBrightGreen
+	} else if speed >= 1024 {
+		color = FgBrightYellow
+	} else {
+		color = FgBrightRed
+	}
+
 	if progress.expectedLength > 0 {
 		percentage := float64(progress.currentLength) / float64(progress.expectedLength) * 100
 		filledLength := min(int(percentage/2), int(progress.Width))
@@ -72,7 +81,7 @@ func (progress *ProgressBar) render() {
 			FgBrightWhite,
 			progress.Label,
 			FgBrightBlack,
-			FgBrightGreen,
+			color,
 			strings.Repeat("#", filledLength),
 			FgBrightBlack,
 			strings.Repeat("-", int(progress.Width)-filledLength),
@@ -82,10 +91,14 @@ func (progress *ProgressBar) render() {
 		)
 	} else {
 		bytes := formatBytes(float64(progress.currentLength))
-		fmt.Fprintf(progress.writer, "\r%s[%s%s] ?%% | %s/s",
+		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] ?%% (%s/s)",
+			FgBrightWhite,
 			progress.Label,
+			FgBrightBlack,
 			strings.Repeat(".", int(progress.Width)-len(bytes)),
+			color,
 			bytes,
+			FgBrightBlack,
 			formatBytes(speed),
 		)
 	}
