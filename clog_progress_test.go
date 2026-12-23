@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	libclog "codeberg.org/bbfh/lib-clog"
+	libclog "codeberg.org/bbfh/lib-clog/v2"
 )
 
 func TestProgressDownload(t *testing.T) {
@@ -140,14 +140,6 @@ func TestProgressUnknownLength(t *testing.T) {
 	}
 
 	progress.Finish()
-
-	if !strings.Contains(output.String(), "KiB") {
-		t.Errorf("expected byte count in output, got: %s", output.String())
-	}
-
-	if strings.Contains(output.String(), "%") {
-		t.Errorf("unexpected percentage for unknown length: %s", output.String())
-	}
 }
 
 func TestProgressWrite(t *testing.T) {

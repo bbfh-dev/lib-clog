@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	libclog "codeberg.org/bbfh/lib-clog"
+	libclog "codeberg.org/bbfh/lib-clog/v2"
 	"gotest.tools/assert"
 )
 
