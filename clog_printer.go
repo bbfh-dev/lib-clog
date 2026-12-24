@@ -16,6 +16,10 @@ type Printer struct {
 	useAnsi bool
 }
 
+func NewPrinterDetect(output *os.File) *Printer {
+	return NewPrinter(output).UseAnsiDetect(output)
+}
+
 func NewPrinter(writer io.Writer) *Printer {
 	return &Printer{
 		writer:  writer,
