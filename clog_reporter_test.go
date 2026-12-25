@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	libclog "codeberg.org/bbfh/lib-clog/v2"
+	libclog "codeberg.org/bbfh/lib-clog/v3"
 )
 
 func TestReporter(t *testing.T) {

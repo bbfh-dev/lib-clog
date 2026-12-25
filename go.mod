@@ -1,4 +1,4 @@
-module codeberg.org/bbfh/lib-clog/v2
+module codeberg.org/bbfh/lib-clog/v3
 
 go 1.27.1
 
