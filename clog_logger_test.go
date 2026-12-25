@@ -13,8 +13,7 @@ import (
 )
 
 func TestFormattingAuto(t *testing.T) {
-	logger := libclog.NewLogger("TEST", os.Stdout)
-	logger.UseLevel(libclog.LogDebug)
+	logger := libclog.NewLogger("TEST", os.Stdout).UseLevel(libclog.LogDebug)
 	print(t, logger)
 	logger.UseAnsi(true)
 	print(t, logger)
@@ -37,7 +36,7 @@ func TestConcurrency(t *testing.T) {
 	wg.Wait()
 }
 
-func print(t *testing.T, logger libclog.Logger) {
+func print(t *testing.T, logger *libclog.Logger) {
 	logger.Trace("Something happened with id=%d", 123)
 	logger.Debug("Something happened with id=%d", 123)
 	logger.Info("Something happened with id=%d", 123)

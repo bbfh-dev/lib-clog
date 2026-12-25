@@ -50,6 +50,7 @@ func (level ReportLevel) FgAnsi() AnsiSequence {
 type Reporter struct {
 	level   ReportLevel
 	printer *Printer
+	depth   uint8
 }
 
 func NewReporter(writer io.Writer, level ReportLevel) *Reporter {
@@ -78,37 +79,52 @@ func (reporter *Reporter) UseLevel(level ReportLevel) *Reporter {
 	return reporter
 }
 
-func (reporter Reporter) Error(nesting uint8, format string, args ...any) {
-	reporter.print(nesting, ReportError, format, args)
+func (reporter *Reporter) EnterScope() *Reporter {
+	reporter.depth++
+	return reporter
 }
 
-func (reporter Reporter) Warn(nesting uint8, format string, args ...any) {
-	reporter.print(nesting, ReportWarning, format, args)
+func (reporter *Reporter) LeaveScope() *Reporter {
+	if reporter.depth == 0 {
+		reporter.Error("(BUG) Called libclog.*Reporter.LeaveScope() when depth is 0")
+	} else {
+		reporter.depth--
+	}
+	return reporter
 }
 
-func (reporter Reporter) Done(nesting uint8, format string, args ...any) {
-	reporter.print(nesting, ReportDone, format, args)
+func (reporter Reporter) Error(format string, args ...any) {
+	reporter.print(ReportError, format, args)
 }
 
-func (reporter Reporter) Info(nesting uint8, format string, args ...any) {
-	reporter.print(nesting, ReportInfo, format, args)
+func (reporter Reporter) Warn(format string, args ...any) {
+	reporter.print(ReportWarning, format, args)
 }
 
-func (reporter Reporter) Debug(nesting uint8, format string, args ...any) {
-	reporter.print(nesting, ReportDebug, format, args)
+func (reporter Reporter) Done(format string, args ...any) {
+	reporter.print(ReportDone, format, args)
 }
 
-func (reporter *Reporter) print(nesting uint8, level ReportLevel, format string, args []any) {
+func (reporter Reporter) Info(format string, args ...any) {
+	reporter.print(ReportInfo, format, args)
+}
+
+func (reporter Reporter) Debug(format string, args ...any) {
+	reporter.print(ReportDebug, format, args)
+}
+
+func (reporter *Reporter) print(level ReportLevel, format string, args []any) {
 	if reporter.shouldPrint(level) {
 		reporter.printer.Lock()
 
-		switch nesting {
+		switch reporter.depth {
 		case 0:
 			reporter.printer.StyledString(FgBrightBlue, "=> ")
 		case 1:
 			reporter.printer.StyledString(FgBrightGreen, "   -> ")
 		default:
-			reporter.printer.Styledf(FgBrightCyan, "%s>> ", strings.Repeat("  ", int(nesting)*2-1))
+			indent := int(reporter.depth)*2 - 1
+			reporter.printer.Styledf(FgBrightCyan, "%s>> ", strings.Repeat("  ", indent))
 		}
 
 		if lvl := level.String(); lvl != "" {
