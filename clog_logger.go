@@ -76,13 +76,17 @@ type Logger struct {
 }
 
 // NewLogger creates a new logger with default settings.
-func NewLogger(name string, writer io.Writer) Logger {
-	return Logger{
+func NewLogger(name string, writer io.Writer) *Logger {
+	return &Logger{
 		syslogWriter: nil,
 		level:        LogWarning,
 		name:         name,
 		printer:      NewPrinter(writer),
 	}
+}
+
+func NewLoggerDetect(name string, output *os.File) *Logger {
+	return NewLogger(name, output).UseAnsiDetect(output)
 }
 
 // Duplicate messages into [syslog.Writer].

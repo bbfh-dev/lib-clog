@@ -52,11 +52,15 @@ type Reporter struct {
 	printer *Printer
 }
 
-func NewReporter(writer io.Writer, level ReportLevel) Reporter {
-	return Reporter{
+func NewReporter(writer io.Writer, level ReportLevel) *Reporter {
+	return &Reporter{
 		level:   level,
 		printer: NewPrinter(writer),
 	}
+}
+
+func NewReporterDetect(output *os.File, level ReportLevel) *Reporter {
+	return NewReporter(output, level).UseAnsiDetect(output)
 }
 
 func (reporter *Reporter) UseAnsi(value bool) *Reporter {
@@ -69,7 +73,7 @@ func (reporter *Reporter) UseAnsiDetect(file *os.File) *Reporter {
 	return reporter
 }
 
-func (reporter *Reporter) SetLevel(level ReportLevel) *Reporter {
+func (reporter *Reporter) UseLevel(level ReportLevel) *Reporter {
 	reporter.level = level
 	return reporter
 }
