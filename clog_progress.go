@@ -87,10 +87,10 @@ func (progress *ProgressBar) render() {
 			strings.Repeat("-", int(progress.Width)-filledLength),
 			percentage,
 			FgBrightBlack,
-			formatBytes(speed),
+			FormatBytes(speed),
 		)
 	} else {
-		bytes := formatBytes(float64(progress.currentLength))
+		bytes := FormatBytes(float64(progress.currentLength))
 		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] ?%% (%s/s)",
 			FgBrightWhite,
 			progress.Label,
@@ -99,14 +99,14 @@ func (progress *ProgressBar) render() {
 			color,
 			bytes,
 			FgBrightBlack,
-			formatBytes(speed),
+			FormatBytes(speed),
 		)
 	}
 }
 
-func formatBytes(bytes float64) string {
-	units := []string{"B", "KiB", "MiB", "GiB", "TiB"}
+var units = []string{"B", "KiB", "MiB", "GiB"}
 
+func FormatBytes(bytes float64) string {
 	for _, unit := range units {
 		if bytes < 1024 {
 			return fmt.Sprintf("%.1f %s", bytes, unit)
@@ -114,5 +114,5 @@ func formatBytes(bytes float64) string {
 		bytes /= 1024
 	}
 
-	return fmt.Sprintf("%.1f PB", bytes)
+	return fmt.Sprintf("%.1f TiB", bytes)
 }
