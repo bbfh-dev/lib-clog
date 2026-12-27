@@ -77,7 +77,7 @@ func (progress *ProgressBar) render() {
 		percentage := float64(progress.currentLength) / float64(progress.expectedLength) * 100
 		filledLength := min(int(percentage/2), int(progress.Width))
 
-		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] %.1f%%%s (%s/s)",
+		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] %.1f%%%s (%s/s)  ",
 			FgBrightWhite,
 			progress.Label,
 			FgBrightBlack,
@@ -91,7 +91,7 @@ func (progress *ProgressBar) render() {
 		)
 	} else {
 		bytes := FormatBytes(float64(progress.currentLength))
-		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] ?%% (%s/s)",
+		fmt.Fprintf(progress.writer, "\r=> %s%s%s[%s%s%s%s] ?%% (%s/s)  ",
 			FgBrightWhite,
 			progress.Label,
 			FgBrightBlack,
