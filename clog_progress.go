@@ -3,6 +3,7 @@ package libclog
 import (
 	"fmt"
 	"io"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +20,12 @@ type ProgressBar struct {
 }
 
 func NewProgress(label string, width uint8, writer io.Writer, expectedLength uint64) *ProgressBar {
+	// [http.Response.ContentLength] is -1 when the length is unknown.
+	// Callers pass it as uint64, which turns -1 into [math.MaxUint64] value.
+	if expectedLength == math.MaxUint64 {
+		expectedLength = 0
+	}
+
 	if label != "" {
 		label += " "
 	}

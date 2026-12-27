@@ -81,6 +81,46 @@ func TestProgressDownload(t *testing.T) {
 	}
 }
 
+func TestProgressUnknownHTTPContentLength(t *testing.T) {
+	content := strings.Repeat("unknown HTTP length ", 1024)
+	server := httptest.NewServer(
+		http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			writer.(http.Flusher).Flush()
+			_, _ = io.WriteString(writer, content)
+		}),
+	)
+	defer server.Close()
+
+	response, err := http.Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	if response.ContentLength != -1 {
+		t.Fatalf("expected unknown content length (-1), got %d", response.ContentLength)
+	}
+
+	var output bytes.Buffer
+	progress := libclog.NewProgress(
+		"Download",
+		50,
+		io.MultiWriter(&output, os.Stdout),
+		uint64(response.ContentLength),
+	)
+	if _, err := io.Copy(progress, response.Body); err != nil {
+		t.Fatal(err)
+	}
+	progress.Finish()
+
+	if !strings.Contains(output.String(), "?%") {
+		t.Errorf("expected unknown progress percentage, got: %s", output.String())
+	}
+	if strings.Contains(output.String(), "0.0%") {
+		t.Errorf("unknown content length rendered as 0.0%%: %s", output.String())
+	}
+}
+
 func TestProgressCopyFile(t *testing.T) {
 	content := strings.Repeat("copy test data ", 1024)
 	directory := t.TempDir()
